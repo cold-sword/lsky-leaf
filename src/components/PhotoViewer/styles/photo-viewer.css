@@ -1,0 +1,256 @@
+/**
+ * PhotoViewer 统一样式
+ */
+
+/* CSS 变量定义 */
+:root {
+  --photo-viewer-bg: rgba(0, 0, 0, 0.85);
+  --photo-viewer-blur: 12px;
+  --photo-viewer-drawer-width: 320px;
+  --photo-viewer-z-index: 1000;
+  --mobile-breakpoint: 768px;
+}
+
+/* 主容器 */
+.photo-viewer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: var(--photo-viewer-z-index);
+}
+
+/* 背景层 */
+.photo-viewer-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.photo-viewer-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(var(--photo-viewer-blur));
+  transform: scale(1.1);
+}
+
+.photo-viewer-bg::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--photo-viewer-bg);
+}
+
+/* 通用按钮样式 */
+.viewer-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(107, 114, 128, 0.8);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+}
+
+.viewer-button:hover {
+  background: rgba(107, 114, 128, 0.6);
+}
+
+/* PC端布局 */
+.photo-viewer-desktop {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 10;
+}
+
+.photo-viewer-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.photo-viewer-drawer {
+  width: 0;
+  height: 100vh;
+  background: transparent;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width 0.3s ease;
+  z-index: 20;
+  position: relative;
+}
+
+.photo-viewer-drawer.show {
+  width: var(--photo-viewer-drawer-width);
+}
+
+/* PC端按钮定位 */
+.photo-viewer-desktop .photo-viewer-top-left,
+.photo-viewer-desktop .photo-viewer-top-right {
+  position: absolute;
+  top: 24px;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.photo-viewer-desktop .photo-viewer-top-left {
+  left: 24px;
+}
+
+.photo-viewer-desktop .photo-viewer-top-right {
+  right: 24px;
+}
+
+/* 移动端布局 */
+.photo-viewer-mobile {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 移动端按钮定位 */
+.photo-viewer-top-left,
+.photo-viewer-top-right {
+  position: absolute;
+  top: 24px;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.photo-viewer-top-left {
+  left: 24px;
+}
+
+.photo-viewer-top-right {
+  right: 24px;
+}
+
+/* 图片显示区域 */
+.photo-viewer-image-container {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.photo-viewer-image-container:active {
+  cursor: grabbing;
+}
+
+.photo-viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.2s ease-out;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* 导航按钮 */
+.photo-viewer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(107, 114, 128, 0.8);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 15;
+}
+
+.photo-viewer-nav:hover {
+  background: rgba(107, 114, 128, 0.9);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.photo-viewer-nav-prev {
+  left: 24px;
+}
+
+.photo-viewer-nav-next {
+  right: 24px;
+}
+
+/* 底部缩略图区域 */
+.photo-viewer-bottom {
+  height: 100px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .photo-viewer-top-left,
+  .photo-viewer-top-right {
+    top: 16px;
+  }
+  
+  .photo-viewer-top-left {
+    left: 16px;
+  }
+  
+  .photo-viewer-top-right {
+    right: 16px;
+  }
+  
+  .photo-viewer-nav {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .photo-viewer-nav-prev {
+    left: 16px;
+  }
+  
+  .photo-viewer-nav-next {
+    right: 16px;
+  }
+  
+  .photo-viewer-bottom {
+    height: 80px;
+    padding: 4px;
+  }
+}

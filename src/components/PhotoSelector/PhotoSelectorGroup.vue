@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { type PropType, computed } from "vue";
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
+import { type UserPhoto, type UserPhotoGroup, usePhotoSelectorStore } from "@/stores/photo";
+import { useDayjs } from "@/hooks/useDayjs";
+import { useI18n } from "vue-i18n";
+import WaterfallLayout from "@/components/Common/WaterfallLayout.vue";
+import PhotoBox from "@/components/PhotoSelector/PhotoBox.vue";
+import PhotoImage from "@/components/Common/PhotoImage.vue";
+
+const props = defineProps({
+  group: {
+    type: Object as PropType<UserPhotoGroup>,
+    default: () => {},
+    required: true,
+  },
+})
+
+const { toggleSelectAllByGroup } = usePhotoSelectorStore()
+const { t } = useI18n()
+
+const weeks = [t('Sunday'), t('Monday'), t('Tuesday'), t('Wednesday'), t('Thursday'), t('Friday'), t('Saturday')]
+
+// 转换图片数据为瀑布流格式
+const waterfallItems = computed(() => {
+  return props.group.photos.map(photo => ({
+    ...photo,
+    id: photo.key
+  }))
+})
+</script>
+
+<template>
+  <div class="flex flex-col space-y-2">
+    <!-- 分组头部 -->
+    <div class="sticky top-0 z-[3] py-2 bg-gray-50 dark:bg-[var(--n-color)] flex space-x-2 items-center overflow-hidden group text-md">
+      <FontAwesomeIcon
+        :icon="props.group.selected ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle'"
+        size="xl"
+        class="transition-all select-none"
+        :class="props.group.selected ? 'text-violet-500 ml-0.5' : '-ml-6 group-hover:ml-0.5 text-gray-500/70'"
+        @click="() => toggleSelectAllByGroup(props.group.date)"
+      />
+      <p class="font-bold">{{ useDayjs(props.group.date).format('L') }} {{ weeks[useDayjs(props.group.date).day()] }}</p>
+    </div>
+    
+    <!-- 瀑布流布局 -->
+    <WaterfallLayout
+      :items="waterfallItems"
+      :column-width="150"
+      :gap="6"
+    >
+      <template #default="{ item }">
+        <PhotoBox :photo="item as UserPhoto">
+          <PhotoImage 
+            :src="item.src" 
+            :alt="item.name || ''"
+            placeholder-text="拼命加载中..."
+          />
+        </PhotoBox>
+      </template>
+    </WaterfallLayout>
+  </div>
+</template>
