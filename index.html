@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <title>%VITE_APP_TITLE%</title>
+    <link rel="icon" href="%VITE_APP_ICON_URL%" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="keywords" content="%VITE_APP_KEYWORDS%" />
+    <meta name="description" content="%VITE_APP_DESCRIPTION%" />
+    <script>
+      /* 尽早应用暗色模式，避免加载界面闪白 */
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('leaf-dark') } catch (e) {}
+      /* 首屏内容先隐藏，等加载界面里的叶子飞回 logo 时再依次浮现 */
+      document.documentElement.classList.add('leaf-booting')
+    </script>
+    <style>
+      /* ===== 绿叶首屏加载界面（纯 CSS/SVG，主程序下载期间即刻显示） ===== */
+      #leaf-boot {
+        --bg: #f5f8f5; --glow: rgba(65, 211, 131, .28); --text: #1f2a24; --muted: #6b7a72; --track: rgba(16, 120, 66, .12);
+        position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+        background: radial-gradient(60% 50% at 50% 42%, var(--glow), transparent 70%), var(--bg);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+        transition: opacity .55s ease, visibility .55s ease;
+      }
+      .leaf-dark #leaf-boot { --bg: #0e1411; --glow: rgba(65, 211, 131, .16); --text: #e8f3ec; --muted: #8aa395; --track: rgba(255, 255, 255, .08); }
+      #leaf-boot.is-done { opacity: 0; visibility: hidden; }
+      #leaf-boot.is-done .lb-stage { transform: scale(1.12); }
+
+      #leaf-boot .lb-stage { position: relative; width: 168px; height: 168px; transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+      #leaf-boot .lb-halo {
+        position: absolute; inset: 34px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(65, 211, 131, .35), rgba(65, 211, 131, 0) 70%);
+        animation: lb-breathe 2.6s ease-in-out infinite;
+      }
+      #leaf-boot .lb-ring {
+        position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(16, 153, 79, .28);
+        animation: lb-spin 18s linear infinite;
+      }
+      .leaf-dark #leaf-boot .lb-ring { border-color: rgba(126, 232, 173, .2); }
+
+      /* 主叶：描边 → 填充 → 叶脉，随后轻轻摇摆 */
+      #leaf-boot .lb-main { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; overflow: visible; }
+      /* 入场：叶子从叶柄处弹出，之后绕叶柄随风摆动、轻轻翻面 */
+      #leaf-boot .lb-la { transform-box: view-box; transform-origin: 9px 56px; opacity: 0; }
+      #leaf-boot .lb-la { animation: lb-pop .7s cubic-bezier(.34, 1.56, .64, 1) .15s forwards, lb-flutter-a 5.2s ease-in-out .9s infinite; }
+
+      /* 环绕的小叶子 */
+      #leaf-boot .lb-orbit { position: absolute; inset: 0; animation: lb-spin linear infinite; }
+      #leaf-boot .lb-orbit svg { position: absolute; left: 50%; top: 0; margin-left: -8px; width: 16px; height: 16px; opacity: 0; animation: lb-fade .6s ease forwards; }
+      #leaf-boot .lb-o1 { animation-duration: 5.5s; }
+      #leaf-boot .lb-o2 { animation-duration: 8s; animation-direction: reverse; inset: 18px; }
+      #leaf-boot .lb-o3 { animation-duration: 11s; inset: -6px; }
+      #leaf-boot .lb-o1 svg { animation-delay: 1.1s; }
+      #leaf-boot .lb-o2 svg { animation-delay: 1.3s; width: 12px; height: 12px; margin-left: -6px; }
+      #leaf-boot .lb-o3 svg { animation-delay: 1.5s; width: 10px; height: 10px; margin-left: -5px; }
+
+      #leaf-boot .lb-title {
+        max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 18px; font-weight: 600; letter-spacing: .08em; color: var(--text);
+        opacity: 0; transform: translateY(6px); animation: lb-rise .7s ease .7s forwards;
+      }
+      #leaf-boot .lb-bar { position: relative; width: 132px; height: 2px; border-radius: 2px; overflow: hidden; background: var(--track); opacity: 0; animation: lb-fade .5s ease 1s forwards; }
+      #leaf-boot .lb-bar::after {
+        content: ""; position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 2px;
+        background: linear-gradient(90deg, transparent, #1bb964, #7ee8ad, transparent);
+        animation: lb-slide 1.3s ease-in-out infinite;
+      }
+      /* 飞回 logo 的叶子（脱离加载界面单独动画） */
+      .lb-fly { position: fixed; left: 0; top: 0; z-index: 10000; pointer-events: none; transform-origin: 50% 50%; }
+      .lb-fly svg { display: block; width: 100%; height: 100%; }
+      #leaf-boot.is-leaving { background: transparent; transition: background .5s ease, opacity .6s ease .15s, visibility .6s ease .15s; opacity: 0; visibility: hidden; }
+      #leaf-boot.is-leaving .lb-halo, #leaf-boot.is-leaving .lb-ring, #leaf-boot.is-leaving .lb-orbit,
+      #leaf-boot.is-leaving .lb-title, #leaf-boot.is-leaving .lb-bar, #leaf-boot.is-leaving .lb-hint { transition: opacity .35s ease, transform .5s ease; opacity: 0 !important; transform: scale(.9); }
+      #leaf-boot .lb-hint { margin-top: -14px; font-size: 12px; color: var(--muted); opacity: 0; animation: lb-fade .5s ease 2.6s forwards; }
+
+      @keyframes lb-draw { to { stroke-dashoffset: 0; } }
+      @keyframes lb-fade { to { opacity: 1; } }
+      @keyframes lb-rise { to { opacity: 1; transform: none; } }
+      @keyframes lb-spin { to { transform: rotate(360deg); } }
+      @keyframes lb-pop { 0% { opacity: 0; transform: scale(.3) rotate(-30deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+      @keyframes lb-flutter-a { 0%, 100% { opacity: 1; transform: rotate(-3deg) scale(1, 1); } 28% { opacity: 1; transform: rotate(5deg) scale(.9, 1.02); } 52% { opacity: 1; transform: rotate(2deg) scale(.97, 1); } 76% { opacity: 1; transform: rotate(-5deg) scale(.93, 1.01); } }
+      @keyframes lb-breathe { 0%, 100% { transform: scale(.85); opacity: .7; } 50% { transform: scale(1.08); opacity: 1; } }
+      @keyframes lb-slide { from { left: -40%; } to { left: 100%; } }
+      @media (prefers-reduced-motion: reduce) {
+        #leaf-boot *, #leaf-boot *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
+      }
+    </style>
+</head>
+<body>
+<div id="leaf-boot" role="status" aria-live="polite">
+  <div class="lb-stage" aria-hidden="true">
+    <div class="lb-halo"></div>
+    <div class="lb-ring"></div>
+    <div class="lb-orbit lb-o1"><svg viewBox="0 0 24 24"><path d="M12 1c5 4 7 9 4 15-1.5 3-4 5.5-4 7 0-1.5-2.5-4-4-7C5 10 7 5 12 1Z" fill="#41d383"/></svg></div>
+    <div class="lb-orbit lb-o2"><svg viewBox="0 0 24 24"><path d="M12 1c5 4 7 9 4 15-1.5 3-4 5.5-4 7 0-1.5-2.5-4-4-7C5 10 7 5 12 1Z" fill="#a3e635"/></svg></div>
+    <div class="lb-orbit lb-o3"><svg viewBox="0 0 24 24"><path d="M12 1c5 4 7 9 4 15-1.5 3-4 5.5-4 7 0-1.5-2.5-4-4-7C5 10 7 5 12 1Z" fill="#7ee8ad"/></svg></div>
+    <svg class="lb-main" viewBox="0 0 64 64">
+      <g class="lb-la">
+        <path d="M17 47.5 Q13.5 52.5 8 56.5" fill="none" stroke="#14a457" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M17 47.5 C7.5 38 11 17.5 30 10 C40 6.2 50 8.5 57.5 13.5 C52.5 16 50.5 22 46 29 C39 40 28.5 50.5 17 47.5Z" fill="#1bb964"/>
+        <path d="M17 47.5 C7.5 38 11 17.5 30 10 C40 6.2 50 8.5 57.5 13.5 C42 14 26.5 28 17 47.5Z" fill="#ffffff" fill-opacity=".13"/>
+        <path d="M17.5 47 C24 31 37 16.5 56 13.5" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M22.5 36 Q18.5 29.5 20 22 M29.5 26.5 Q27 20 29.5 14 M38.5 19.5 Q38 14.5 41 10.5 M25.5 32.5 Q33 35 39.5 31.5 M34 22.5 Q41 25 47.5 21.5" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="1" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+  <div class="lb-title" id="leaf-boot-title">%VITE_APP_TITLE%</div>
+  <div class="lb-bar" aria-hidden="true"></div>
+  <div class="lb-hint">正在加载…</div>
+</div>
+<script>
+  (function () {
+    var html = document.documentElement;
+    var boot = document.getElementById('leaf-boot');
+    var title = document.getElementById('leaf-boot-title');
+    // 标题开头的 emoji 与叶子图标重复，去掉
+    try { title.textContent = title.textContent.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''); } catch (e) {}
+
+    function leafSvgForFlight() {
+      // 复制加载界面中央的标识（渐变 id 改名，去掉入场动画类），保证与落点的叶子造型一致
+      var src = boot.querySelector('.lb-main').outerHTML;
+      return src.replace(/id="lb-/g, 'id="lbf-').replace(/url\(#lb-/g, 'url(#lbf-')
+        .replace(/class="lb-main"/, '').replace(/ class="lbw( lbw2)?"/g, '').replace(/ class="lb-l[ab]"/g, '');
+    }
+
+    function reveal() { html.classList.remove('leaf-booting'); }
+    function removeBoot() { boot && boot.parentNode && boot.parentNode.removeChild(boot); boot = null; }
+
+    // 落点：可见的叶子标识（首页大标题前 / 页面标题前 / 侧栏品牌行），
+    // 优先不在侧栏里的（从后台回到首页时侧栏正在收起）
+    function findTarget() {
+      var list = Array.prototype.slice.call(document.querySelectorAll('[data-leaf-home]'));
+      var vw = window.innerWidth, vh = window.innerHeight, fallback = null;
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i].getBoundingClientRect();
+        if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+        if (!list[i].closest('.leaf-sider')) return list[i];
+        fallback = fallback || list[i];
+      }
+      return fallback;
+    }
+
+    function fly(target) {
+      var main = boot.querySelector('.lb-main');
+      var from = main.getBoundingClientRect();
+      var el = document.createElement('div');
+      el.className = 'lb-fly';
+      el.innerHTML = leafSvgForFlight();
+      document.body.appendChild(el);
+      main.style.visibility = 'hidden';
+      // 落点在叶子落地前保持隐藏（见 LeafMark 的 .leaf-landing 规则）
+      html.classList.add('leaf-landing');
+      boot.classList.add('is-leaving');
+
+      var sx = from.left + from.width / 2, sy = from.top + from.height / 2, s0 = from.width;
+      var t0 = performance.now(), dur = 1150;
+      var ease = function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      setTimeout(reveal, 300);
+
+      function frame(now) {
+        var t = Math.min(1, (now - t0) / dur), e = ease(t);
+        // 每一帧读取落点的实时位置（落点所在的标题仍在入场动画中）
+        var to = target.getBoundingClientRect();
+        var tx = to.left + to.width / 2, ty = to.top + to.height / 2, ts = to.width;
+        // 二次贝塞尔弧线：先被风托起，再落向目标
+        var cx = (sx + tx) / 2 + (ty - sy) * .25, cy = Math.min(sy, ty) - Math.abs(tx - sx) * .22 - 40;
+        var u = 1 - e;
+        var x = u * u * sx + 2 * u * e * cx + e * e * tx;
+        var y = u * u * sy + 2 * u * e * cy + e * e * ty;
+        var size = s0 + (ts - s0) * e;
+        // 飘落时左右翻转，接近落点时摆正
+        var rot = Math.sin(t * Math.PI * 2.5) * 22 * (1 - e);
+        // 像背景里的叶子一样翻面（左右收窄再展开），落地前恢复
+        var flip = 1 - Math.abs(Math.sin(t * Math.PI * 2)) * .5 * (1 - e);
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        el.style.transform = 'translate(' + (x - size / 2) + 'px,' + (y - size / 2) + 'px) rotate(' + rot + 'deg) scaleX(' + flip + ')';
+        if (t < 1) return requestAnimationFrame(frame);
+        land();
+      }
+      function land() {
+        // 落地：真实的叶子在同一位置出现并轻弹一下，飞行的叶子同时移除（造型一致，视觉上是同一片）
+        html.classList.remove('leaf-landing');
+        target.classList.remove('leaf-logo-land');
+        void target.offsetWidth;
+        target.classList.add('leaf-logo-land');
+        el.remove();
+        setTimeout(function () { target.classList.remove('leaf-logo-land'); }, 800);
+        removeBoot();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // 兜底：主程序脚本加载失败（如刚部署新版本时 CDN 尚未同步）自动重试一次；
+    // 仍失败或 15 秒未就绪时，提示可点击重试，避免加载界面一直停留
+    var hint = boot && boot.querySelector('.lb-hint');
+    function showRetry() {
+      if (!boot || !hint) return;
+      hint.textContent = '加载失败，点击重试';
+      hint.style.cursor = 'pointer';
+      hint.style.pointerEvents = 'auto';
+      hint.style.color = '#10994f';
+      hint.style.animation = 'none';
+      hint.style.opacity = '1';
+      hint.onclick = function () { location.reload(); };
+    }
+    window.addEventListener('error', function (e) {
+      var t = e && e.target;
+      if (!boot || !t || t.tagName !== 'SCRIPT' || !/\/assets\//.test(t.src || '')) return;
+      var key = 'leaf-boot-retry', last = 0;
+      try { last = Number(sessionStorage.getItem(key) || 0); } catch (x) {}
+      if (Date.now() - last > 30000) {
+        try { sessionStorage.setItem(key, String(Date.now())); } catch (x) {}
+        setTimeout(function () { location.reload(); }, 1500);
+      } else {
+        showRetry();
+      }
+    }, true);
+    setTimeout(function () { if (boot && !boot.classList.contains('is-leaving')) showRetry(); }, 15000);
+
+    // 应用初始化完成后由 Boot.vue 调用
+    window.__leafBootDone = function () {
+      if (!boot || boot.classList.contains('is-done') || boot.classList.contains('is-leaving')) return;
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var started = performance.now();
+      // 首页组件可能是异步加载的，稍等 logo 出现（最多 700ms）
+      (function wait() {
+        var target = (!reduce && boot.querySelector('.lb-main')) ? findTarget() : null;
+        if (!target && !reduce && performance.now() - started < 700) return requestAnimationFrame(wait);
+        if (target) return fly(target);
+        boot.classList.add('is-done');
+        reveal();
+        setTimeout(removeBoot, 600);
+      })();
+    };
+  })();
+</script>
+<div id="app"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

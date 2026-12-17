@@ -1,0 +1,8 @@
+html, body, #app {
+    height: 100%;
+}
+
+/* 防止侧边栏展开/收起时滚动条出现/消失导致内容闪烁 */
+.n-layout-content > div {
+    scrollbar-gutter: stable;
+}
