@@ -513,7 +513,7 @@
 .dark .leaf-sider .n-menu .n-menu-item-content--selected .n-menu-item-content__icon { background: rgba(5, 46, 22, .15); }
 
 /* 弹出层：下拉菜单、气泡、弹窗 */
-.n-popover:not(.n-popover--raw),
+.n-popover:not(.n-popover--raw):not(.n-tooltip),
 .n-dropdown-menu {
   --n-color: rgba(255, 255, 255, .78) !important;
   -webkit-backdrop-filter: blur(18px) saturate(180%);
@@ -528,7 +528,7 @@
   backdrop-filter: blur(22px) saturate(180%);
   box-shadow: 0 30px 60px -24px rgba(16, 70, 40, .45), inset 0 1px 0 rgba(255, 255, 255, .85);
 }
-.dark .n-popover:not(.n-popover--raw),
+.dark .n-popover:not(.n-popover--raw):not(.n-tooltip),
 .dark .n-dropdown-menu,
 .dark .n-card.n-modal {
   --n-color: rgba(26, 36, 31, .82) !important;
@@ -536,6 +536,37 @@
   box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
 }
 .n-modal-mask { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+/* 文字提示（Tooltip）：浅色玻璃会让白字看不清，改为深绿底白字的小气泡 */
+.n-popover.n-tooltip:not(.n-popover--raw) {
+  --n-color: rgba(14, 52, 32, .92) !important;
+  --n-text-color: #f0fdf4 !important;
+  --n-border-radius: 10px !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px -12px rgba(16, 70, 40, .6) !important;
+  font-size: 12px;
+}
+.dark .n-popover.n-tooltip:not(.n-popover--raw) {
+  --n-color: rgba(217, 245, 229, .94) !important;
+  --n-text-color: #052e16 !important;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .7) !important;
+}
+
+/* 全局消息提示：玻璃小卡片 */
+.n-message {
+  --n-color: rgba(255, 255, 255, .86) !important;
+  --n-border-radius: 14px !important;
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 14px 30px -16px rgba(16, 70, 40, .45), inset 0 1px 0 rgba(255, 255, 255, .85) !important;
+}
+.dark .n-message {
+  --n-color: rgba(26, 36, 31, .86) !important;
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .7) !important;
+}
 
 /* 输入框 / 选择器：半透明，与玻璃卡片融合 */
 .leaf-ambient .n-input:not(.n-input--disabled),

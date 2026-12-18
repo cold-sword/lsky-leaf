@@ -38,7 +38,7 @@ class LeafTheme extends ThemeAbstract
 
     public string $author = 'cold-sword';
 
-    public string $version = '1.0.1';
+    public string $version = '1.0.2';
 
     public ?string $url = 'https://github.com/cold-sword/lsky-leaf';
 

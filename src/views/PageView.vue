@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import Layout from "@/components/Layout.vue";
+import Content from "@/components/Content.vue";
+import LeafMark from "@/components/Leaf/LeafMark.vue";
 import {useRoute, useRouter} from "vue-router";
 import {onMounted, ref, watch} from "vue";
 import {NSpin, useMessage} from "naive-ui";
@@ -46,19 +48,24 @@ watch(() => route.params?.slug, (newSlug) => {
     :header-title="page?.title || ''"
     :toggle-header="false"
     show-footer
-    content-class="bg-white dark:bg-[var(--n-color)]"
   >
-    <div v-if="loading" class="w-full h-full flex items-center justify-center">
-      <NSpin size="small" description="loading..."/>
-    </div>
-    <div v-else class="min-h-full flex py-10">
-      <div class="container mx-auto px-4 max-w-screen-lg md:px-20 overflow-hidden">
-        <article 
-          class="prose dark:prose-invert max-w-none overflow-x-auto prose-img:mx-auto prose-headings:font-bold prose-a:text-blue-600 dark:prose-a:text-blue-400"
-          v-html="marked.parse(page!.content.toString())"
-        ></article>
+    <Content>
+      <div v-if="loading" class="flex w-full grow items-center justify-center py-24">
+        <NSpin size="small" description="loading..."/>
       </div>
-    </div>
+      <div v-else class="w-full px-4 py-8 md:py-12">
+        <div class="leaf-card mx-auto w-full max-w-4xl overflow-hidden px-5 py-8 sm:px-10 md:px-14 md:py-12">
+          <div class="mb-8 flex items-center gap-3 border-b border-leaf-500/15 pb-6">
+            <LeafMark class="text-[34px]"/>
+            <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-50 md:text-3xl">{{ page?.title }}</h1>
+          </div>
+          <article
+            class="leaf-prose prose dark:prose-invert max-w-none overflow-x-auto prose-img:mx-auto prose-headings:font-bold"
+            v-html="marked.parse(page!.content.toString())"
+          ></article>
+        </div>
+      </div>
+    </Content>
   </Layout>
 </template>
 
@@ -71,31 +78,45 @@ watch(() => route.params?.slug, (newSlug) => {
 }
 
 .prose :deep(a) {
+  color: #10994f;
   text-decoration: underline;
+  text-decoration-color: rgba(16, 153, 79, .35);
+  text-underline-offset: 3px;
 }
+.dark .prose :deep(a) { color: #7ee8ad; text-decoration-color: rgba(126, 232, 173, .35); }
+.prose :deep(h2), .prose :deep(h3) { color: #14532d; }
+.dark .prose :deep(h2), .dark .prose :deep(h3) { color: #d9f5e5; }
+.prose :deep(blockquote) {
+  border-left-color: #41d383;
+  background: rgba(65, 211, 131, .08);
+  border-radius: 0 12px 12px 0;
+  padding: .4em 1em;
+  font-style: normal;
+}
+.prose :deep(img) { border-radius: 14px; }
 
 .prose :deep(table) {
   border-collapse: collapse;
   width: 100%;
 }
 
-.prose :deep(table td), 
+.prose :deep(table td),
 .prose :deep(table th) {
-  border: 1px solid #ddd;
+  border: 1px solid rgba(65, 211, 131, .22);
   padding: 8px;
 }
 
 .prose :deep(pre) {
-  background-color: #f0f0f0;
-  border-radius: 4px;
+  background-color: rgba(16, 70, 40, .06);
+  border-radius: 14px;
   padding: 1rem;
   overflow-x: auto;
 }
 
 .prose :deep(code) {
-  background-color: rgba(175, 184, 193, 0.2);
+  background-color: rgba(65, 211, 131, .12);
   padding: 0.2em 0.4em;
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 .dark .prose :deep(pre) {

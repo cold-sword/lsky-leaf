@@ -9,7 +9,8 @@ import {useRoute, useRouter} from "vue-router";
 import Content from "@/components/Content.vue";
 import Layout from "@/components/Layout.vue";
 import Report from "@/components/Explore/Report.vue";
-import {AlertCircle} from "@vicons/ionicons5";
+import {AlertCircle, LockClosedOutline, ImagesOutline} from "@vicons/ionicons5";
+import LeafMark from "@/components/Leaf/LeafMark.vue";
 import {useLayoutStore} from "@/stores/layout";
 import app from "@/utils/app";
 import {useI18n} from "vue-i18n";
@@ -30,6 +31,8 @@ const page = ref(1)
 const loading = ref(false)
 const verification = ref(true)
 const noMore = ref(false)
+// 分享不存在或已失效（接口返回错误）
+const missing = ref(false)
 
 async function getShare() {
   const result = await getSharesBySlug({
@@ -39,17 +42,18 @@ async function getShare() {
     query: {
       password: password.value,
     }
-  })
+  }).catch(() => null)
 
-  if (result.data?.status === 'error') {
-    return message.error(result.data?.message)
+  if (!result || result.data?.status === 'error' || !result.data?.data) {
+    missing.value = true
+    return {}
   }
 
-  if (! result.data?.data.is_valid && password.value) {
+  if (! result.data.data.is_valid && password.value) {
     message.error(t('Incorrect password'))
   }
 
-  return result.data?.data
+  return result.data.data
 }
 
 async function getData(query: any = {}) {
@@ -92,7 +96,7 @@ async function getData(query: any = {}) {
     }
   } catch (error) {
     console.error('Error loading share photos:', error)
-    message.error('加载失败，请重试')
+    if (!missing.value) message.error('加载失败，请重试')
   } finally {
     loading.value = false
   }
@@ -153,16 +157,26 @@ onMounted(async () => {
   >
     <Content>
       <div class="container mx-auto p-4 sm:p-8 w-full" v-if="verification">
-        <div class="flex flex-col justify-center items-center mt-20">
+        <div class="mt-24 flex flex-col items-center justify-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+          <LeafMark class="share-wait text-[40px]"/>
           {{ $t('Verifying...') }}
+        </div>
+      </div>
+
+      <div class="container mx-auto w-full p-4 sm:p-8" v-else-if="missing">
+        <div class="leaf-card mx-auto mt-16 max-w-md px-6 py-10 text-center sm:px-10">
+          <LeafMark class="text-[56px]"/>
+          <p class="mt-4 text-lg font-semibold text-gray-800 dark:text-gray-100">分享不存在或已失效</p>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">链接可能输入有误，或分享者已取消、分享已过期。</p>
+          <button type="button" class="leaf-btn-primary mt-6" @click="router.push('/')">{{ $t('Return to Homepage') }}</button>
         </div>
       </div>
 
       <div class="w-full" v-else-if="share.is_valid">
         <div class="container mx-auto p-4 sm:p-8">
-          <div class="flex flex-col sm:flex-row sm:justify-between mb-10 w-full">
-            <div class="flex flex-col">
-              <p class="text-2xl mb-4 font-bold">{{ share?.album?.name || share.content }}</p>
+          <div class="leaf-card mb-6 flex w-full flex-col p-5 sm:flex-row sm:justify-between sm:p-7">
+            <div class="flex min-w-0 flex-col">
+              <p class="mb-4 flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-50"><LeafMark class="text-[28px]"/><span class="truncate">{{ share?.album?.name || share.content }}</span></p>
               <div class="flex items-center w-full">
                 <NAvatar
                   class="shrink-0"
@@ -170,18 +184,18 @@ onMounted(async () => {
                   size="medium"
                   :src="app.getUserAvatar(share.user?.avatar_url || '')"
                 />
-                <div class="flex flex-col ml-2 w-full overflow-hidden cursor-pointer" @click="toUser">
+                <div class="ml-2 flex w-full cursor-pointer flex-col overflow-hidden font-medium text-gray-700 transition-colors hover:text-leaf-600 dark:text-gray-200 dark:hover:text-leaf-300" @click="toUser">
                   {{ share.user?.name }}
                 </div>
               </div>
-              <p class="mt-4">{{ share?.album?.intro }}</p>
+              <p v-if="share?.album?.intro" class="mt-4 text-sm leading-relaxed text-gray-500 dark:text-gray-400">{{ share?.album?.intro }}</p>
             </div>
             <div class="flex justify-end mt-2 sm:mt-0">
               <NButton secondary strong size="small" @click="report">{{ $t('Report') }}</NButton>
             </div>
           </div>
 
-          <p class="my-4">{{ $t('Total {count} photos', {count: total}) }}</p>
+          <p class="leaf-eyebrow"><NIcon :component="ImagesOutline" :size="14"/>{{ $t('Total {count} photos', {count: total}) }}</p>
         </div>
 
         <div style="padding-left: 6px; padding-right: 6px;">
@@ -199,12 +213,15 @@ onMounted(async () => {
 
       <div class="container mx-auto p-4 sm:p-8 w-full" v-else>
         <div class="flex flex-col justify-center items-center mt-20">
-          <div class="w-[300px] md:w-[400px]">
-            <NCard size="small">
-              <p class="flex items-center space-x-1 text-gray-500 mb-2">
-                <NIcon :component="AlertCircle" :size="16" />
-                <span>{{ $t('This content requires a password to access') }}</span>
-              </p>
+          <div class="w-full max-w-[400px]">
+            <NCard size="small" class="share-lock">
+              <div class="mb-4 flex flex-col items-center gap-2 pt-2 text-center">
+                <span class="share-lock-icon"><NIcon :component="LockClosedOutline" :size="22" /></span>
+                <p class="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
+                  <NIcon :component="AlertCircle" :size="15" />
+                  <span>{{ $t('This content requires a password to access') }}</span>
+                </p>
+              </div>
               <NInputGroup>
                 <NInput
                   type="password"
@@ -213,7 +230,7 @@ onMounted(async () => {
                   :placeholder="$t('Please enter the access password')"
                   show-password-on="click"
                 />
-                <NButton @click="submit">{{ $t('Open Share') }}</NButton>
+                <NButton type="primary" @click="submit">{{ $t('Open Share') }}</NButton>
               </NInputGroup>
             </NCard>
           </div>
@@ -222,3 +239,20 @@ onMounted(async () => {
     </Content>
   </Layout>
 </template>
+
+<style scoped>
+.share-wait { animation: share-sway 1.6s ease-in-out infinite; }
+@keyframes share-sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+.share-lock-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, #41d383, #10994f);
+  box-shadow: 0 10px 22px -12px rgba(16, 153, 79, .9);
+}
+@media (prefers-reduced-motion: reduce) { .share-wait { animation: none; } }
+</style>

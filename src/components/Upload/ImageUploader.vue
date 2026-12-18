@@ -142,7 +142,7 @@
             </NButtonGroup>
           </div>
           <div>
-            <NTooltip placement="bottom" trigger="hover">
+            <NTooltip placement="bottom-end" trigger="hover">
               <template #trigger>
                 <NButton 
                   secondary
@@ -2018,12 +2018,10 @@ defineExpose({
   max-width: calc(100vw - 24px);
   border-radius: 26px;
   border: 1px solid rgba(255, 255, 255, .8);
-  overflow: hidden;
 }
 .n-drawer.upload-queue-drawer.n-drawer--bottom-placement {
   border-radius: 26px 26px 0 0;
   border-top: 1px solid rgba(255, 255, 255, .8);
-  overflow: hidden;
 }
 .dark .n-drawer.upload-queue-drawer {
   --n-color: rgba(20, 29, 24, .84) !important;
