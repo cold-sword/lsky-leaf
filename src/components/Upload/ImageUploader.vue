@@ -21,20 +21,20 @@
     >
       <NDrawerContent closable :native-scrollbar="false" class="overflow-hidden">
         <template #header>
-          <div class="flex items-center gap-2">
+          <div class="uq-head">
+            <LeafMark class="text-[22px]"/>
             <span>{{ $t('Upload Queue') }}</span>
-            <span v-if="hasFiles" class="text-sm font-normal text-gray-500">
-              ({{ successCount }}/{{ fileQueue.length }})
-            </span>
+            <span v-if="hasFiles" class="uq-count">{{ successCount }}/{{ fileQueue.length }}</span>
+            <span v-if="isUploading" class="uq-head-progress" :title="`${overallProgress}%`"><i :style="{width: `${overallProgress}%`}"></i></span>
           </div>
         </template>
         <!-- 批量操作按钮 -->
-        <div class="flex justify-between mb-4">
-          <div class="space-x-2">
+        <div class="uq-toolbar">
+          <div class="flex flex-wrap gap-2">
             <NTooltip placement="bottom" trigger="hover">
               <template #trigger>
                 <NButton 
-                  type="default" 
+                  secondary
                   size="small" 
                   @click="selectFiles"
                 >
@@ -49,7 +49,7 @@
             <NTooltip placement="bottom" trigger="hover">
               <template #trigger>
                 <NButton 
-                  type="default" 
+                  secondary
                   size="small" 
                   @click="showRemoteDownload = !showRemoteDownload"
                 >
@@ -67,11 +67,13 @@
                   type="primary" 
                   size="small" 
                   :disabled="!hasFiles || isUploading" 
+                  class="uq-go"
                   @click="uploadAll"
                 >
                   <template #icon>
                     <NIcon><cloud-upload-outline /></NIcon>
                   </template>
+                  {{ $t('All Upload') }}
                 </NButton>
               </template>
               {{ $t('All Upload') }}
@@ -80,7 +82,8 @@
             <NTooltip placement="bottom" trigger="hover">
               <template #trigger>
                 <NButton 
-                  type="error" 
+                  type="error"
+                  secondary
                   size="small" 
                   :disabled="!hasFiles" 
                   @click="removeAll"
@@ -96,7 +99,8 @@
             <NTooltip placement="bottom" trigger="hover">
               <template #trigger>
                 <NButton 
-                  type="warning" 
+                  type="warning"
+                  secondary
                   size="small" 
                   :disabled="!isUploading" 
                   @click="cancelAllUploads"
@@ -113,7 +117,8 @@
               <NTooltip placement="bottom" trigger="hover">
                 <template #trigger>
                   <NButton
-                    type="info"
+                    type="primary"
+                    secondary
                     @click="copyAllInFormat(copyFormat)"
                   >
                     <template #icon>
@@ -128,7 +133,7 @@
                 @select="handleCopyFormatSelect"
                 placement="bottom-end"
               >
-                <NButton type="info">
+                <NButton type="primary" secondary>
                   <template #icon>
                     <NIcon size="14"><chevron-down-outline /></NIcon>
                   </template>
@@ -140,7 +145,7 @@
             <NTooltip placement="bottom" trigger="hover">
               <template #trigger>
                 <NButton 
-                  type="info" 
+                  secondary
                   size="small" 
                   @click="openGlobalForm"
                 >
@@ -155,7 +160,7 @@
         </div>
 
         <!-- 远程下载区域 -->
-        <div v-if="showRemoteDownload" class="mb-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+        <div v-if="showRemoteDownload" class="uq-panel mb-4">
           <div class="mb-3">
             <NText class="text-sm font-medium">{{ $t('Remote Download') }}</NText>
           </div>
@@ -196,7 +201,7 @@
         </div>
 
         <!-- 上传限制提示 -->
-        <div v-if="props.tip" class="mb-4 text-sm text-gray-500">
+        <div v-if="props.tip" class="uq-tip mb-4">
           {{ props.tip }}
         </div>
 
@@ -204,9 +209,11 @@
         <div class="files-container" :style="filesContainerStyle">
           <!-- PC和移动端统一使用滚动条组件 -->
           <NScrollbar>
-            <div v-if="!hasFiles" class="py-4 text-center text-gray-500">
-              {{ $t('No files, please select files to upload') }}
-            </div>
+            <button v-if="!hasFiles" type="button" class="uq-empty" @click="selectFiles">
+              <span class="uq-empty-icon"><NIcon size="26"><cloud-upload-outline /></NIcon></span>
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $t('No files, please select files to upload') }}</span>
+              <span class="text-xs text-gray-500 dark:text-gray-400">点击选择，也可以直接粘贴或拖拽图片到页面</span>
+            </button>
             <UploadQueueItem
               v-for="file in fileQueue"
               :key="file.id"
@@ -228,30 +235,26 @@
 
     <!-- 悬浮队列按钮 - 使用Teleport将其移动到body下，确保最高层级 -->
     <Teleport to="body">
-      <div 
-        v-if="hasFiles && !showQueue" 
-        class="floating-queue-button" 
+      <div
+        v-if="hasFiles && !showQueue"
+        class="floating-queue-button"
+        :class="{ 'is-uploading': isUploading }"
+        role="button"
+        :aria-label="$t('Upload Queue')"
         @mousedown.stop.prevent="openFloatingQueue"
         @click.stop.prevent="openFloatingQueue"
       >
-        <NBadge :value="uploadingCount > 0 ? uploadingCount : undefined" :processing="isUploading">
-          <NButton circle type="primary">
-            <template #icon>
-              <NIcon>
-                <cloud-upload-outline />
-              </NIcon>
-            </template>
-          </NButton>
-        </NBadge>
-        <div v-if="isUploading" class="upload-indicator">
-          <div class="upload-indicator-text">{{ $t('Uploading') }}</div>
-          <NProgress 
-            :percentage="overallProgress" 
-            :show-indicator="false" 
-            processing
-            :height="4"
-          />
-        </div>
+        <span class="fq-icon">
+          <svg class="fq-ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="20" class="fq-ring-bg"/>
+            <circle cx="22" cy="22" r="20" class="fq-ring" :style="{strokeDashoffset: String(125.66 * (1 - (isUploading ? overallProgress : successCount / Math.max(1, fileQueue.length) * 100) / 100))}"/>
+          </svg>
+          <NIcon size="20"><cloud-upload-outline /></NIcon>
+        </span>
+        <span class="fq-text">
+          <b>{{ isUploading ? `${$t('Uploading')} ${overallProgress}%` : $t('Upload Queue') }}</b>
+          <small>{{ successCount }}/{{ fileQueue.length }}</small>
+        </span>
       </div>
     </Teleport>
 
@@ -584,13 +587,13 @@ import { ref, shallowRef, computed, onBeforeUnmount, onMounted, Teleport, watch,
 
 // Components
 import UploadQueueItem from './UploadQueueItem.vue'
+import LeafMark from '@/components/Leaf/LeafMark.vue'
 
 // Naive UI
 import {
   NDrawer,
   NDrawerContent,
   NButton,
-  NProgress,
   NScrollbar,
   NModal,
   NIcon,
@@ -601,7 +604,6 @@ import {
   NDynamicTags,
   NSwitch,
   NDatePicker,
-  NBadge,
   NInput,
   NInputGroup,
   NTabs,
@@ -757,9 +759,10 @@ const albums = ref<any>([])
 // 文件列表容器样式计算
 const filesContainerStyle = computed(() => {
   const baseHeight = deviceStore.isMobile ? '80vh' : '100vh'
-  const baseOffset = deviceStore.isMobile ? 160 : 190
+  const baseOffset = deviceStore.isMobile ? 170 : 222
   const remoteDownloadOffset = showRemoteDownload.value ? (deviceStore.isMobile ? 120 : 160) : 0
-  const totalOffset = baseOffset + remoteDownloadOffset
+  const tipOffset = props.tip ? (deviceStore.isMobile ? 64 : 58) : 0
+  const totalOffset = baseOffset + remoteDownloadOffset + tipOffset
   
   return {
     height: deviceStore.isMobile 
@@ -1797,52 +1800,179 @@ defineExpose({
   overflow: hidden;
 }
 
-/* 悬浮队列按钮样式 */
+/* ===== 队列抽屉内部 ===== */
+.uq-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #14532d;
+}
+.dark .uq-head { color: #d9f5e5; }
+.uq-count {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #10994f;
+  background: rgba(65, 211, 131, .14);
+}
+.dark .uq-count { color: #7ee8ad; background: rgba(65, 211, 131, .14); }
+/* 总进度：标题下方的细线，不占高度 */
+.uq-head-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(65, 211, 131, .15);
+  overflow: hidden;
+}
+.uq-head-progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7ee8ad, #1bb964);
+  transition: width .3s ease;
+}
+
+.uq-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.uq-toolbar :deep(.n-button) { --n-border-radius: 12px !important; }
+.uq-toolbar :deep(.n-button.uq-go) {
+  box-shadow: 0 8px 18px -10px rgba(16, 153, 79, .9);
+  background-image: linear-gradient(135deg, #34d399, #10994f);
+}
+.uq-toolbar :deep(.n-button.uq-go.n-button--disabled) { box-shadow: none; }
+
+.uq-panel {
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .45));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+.dark .uq-panel { border-color: rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .04); box-shadow: none; }
+
+.uq-tip {
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #3f6b53;
+  background: rgba(65, 211, 131, .1);
+}
+.dark .uq-tip { color: #a7d7bc; background: rgba(65, 211, 131, .08); }
+
+/* 空队列：可点击的虚线投放区 */
+.uq-empty {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  border-radius: 20px;
+  border: 1.5px dashed rgba(65, 211, 131, .45);
+  background: radial-gradient(circle at 50% 0%, rgba(126, 232, 173, .18), rgba(126, 232, 173, 0) 70%), rgba(255, 255, 255, .4);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .25s ease, background-color .25s ease, transform .25s ease;
+}
+.uq-empty:hover { border-color: #1bb964; transform: translateY(-2px); }
+.dark .uq-empty { background: radial-gradient(circle at 50% 0%, rgba(65, 211, 131, .12), rgba(65, 211, 131, 0) 70%), rgba(255, 255, 255, .03); }
+.uq-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 4px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #41d383, #10994f);
+  box-shadow: 0 12px 24px -12px rgba(16, 153, 79, .9);
+}
+
+/* ===== 悬浮队列按钮：玻璃胶囊 + 环形进度 ===== */
 .floating-queue-button {
-  @apply fixed right-4 bottom-4 z-50 cursor-pointer transition-all duration-300 select-none;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 50px;
-  padding: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .58));
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: 0 14px 30px -14px rgba(16, 70, 40, .45), inset 0 1px 0 rgba(255, 255, 255, .85);
+  cursor: pointer;
+  user-select: none;
   pointer-events: auto;
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
 }
-
-.upload-indicator {
-  @apply mt-2 bg-black/60 dark:bg-white/20 text-white px-2 py-1 rounded-full text-xs whitespace-nowrap w-24 text-center;
-}
-
-.upload-indicator-text {
-  @apply mb-1;
-}
-
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .floating-queue-button {
-    @apply right-2 bottom-24 top-auto;
-  }
-}
-
-/* 为队列drawer增加层级 */
-.upload-queue-drawer {
-  z-index: 100000 !important;
-}
-
-/* 确保按钮内部元素也能接收点击事件 */
-.floating-queue-button * {
-  pointer-events: all !important;
-}
-
-/* 黑暗模式适配 */
-.dark .floating-queue-button {
-  background-color: rgba(50, 50, 50, 0.8) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4) !important;
-}
-
-/* 悬浮效果 */
 .floating-queue-button:hover {
-  transform: translateY(-3px) !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+  transform: translateY(-3px);
+  box-shadow: 0 20px 36px -14px rgba(16, 70, 40, .55), 0 0 0 1px rgba(65, 211, 131, .2), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.dark .floating-queue-button {
+  border-color: rgba(255, 255, 255, .08);
+  background: linear-gradient(160deg, rgba(34, 48, 41, .85), rgba(18, 26, 22, .75));
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.fq-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #41d383, #10994f);
+  box-shadow: 0 8px 16px -8px rgba(16, 153, 79, .9);
+}
+.fq-icon .fq-ring-svg {
+  position: absolute;
+  inset: -4px;
+  width: 52px;
+  height: 52px;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.fq-ring-bg, .fq-ring { fill: none; stroke-width: 3; }
+.fq-ring-bg { stroke: rgba(65, 211, 131, .18); }
+.fq-ring { stroke: #1bb964; stroke-linecap: round; stroke-dasharray: 125.66; transition: stroke-dashoffset .35s ease; }
+.dark .fq-ring { stroke: #7ee8ad; }
+.floating-queue-button.is-uploading .fq-icon > .n-icon { animation: fq-bob 1.2s ease-in-out infinite; }
+@keyframes fq-bob { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-2px); } }
+.fq-text { display: flex; flex-direction: column; line-height: 1.25; }
+.fq-text b { font-size: 13px; font-weight: 600; color: #14532d; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fq-text small { font-size: 11px; color: #6b7c73; font-variant-numeric: tabular-nums; }
+.dark .fq-text b { color: #d9f5e5; }
+.dark .fq-text small { color: #9fb3a8; }
+
+/* 移动端：位于底部导航上方，只显示圆形按钮 */
+@media (max-width: 768px) {
+  .floating-queue-button { right: 12px; bottom: 96px; padding: 5px; }
+  .fq-text { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-queue-button { transition: none; }
+  .floating-queue-button.is-uploading .fq-icon > .n-icon { animation: none; }
 }
 
 /* 为抽屉内的滚动区域增加自定义样式 */
@@ -1869,4 +1999,46 @@ defineExpose({
 
 /* 错误提示 tooltip 的样式已随文件项移到 UploadQueueItem.vue */
 
+</style>
+
+<style>
+/* 队列抽屉：传送到 body，样式不能用 scoped。电脑端为右侧悬浮玻璃面板（与侧栏一致），手机端为底部圆角面板 */
+.n-drawer.upload-queue-drawer {
+  --n-color: rgba(246, 251, 248, .8) !important;
+  --n-header-border-bottom: 1px solid rgba(65, 211, 131, .14) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 30px 70px -28px rgba(16, 70, 40, .5), inset 0 1px 0 rgba(255, 255, 255, .85) !important;
+  background-image: radial-gradient(28rem 18rem at 100% 0%, rgba(126, 232, 173, .22), rgba(126, 232, 173, 0) 70%);
+}
+.n-drawer.upload-queue-drawer.n-drawer--right-placement {
+  top: 12px !important;
+  bottom: 12px !important;
+  right: 12px !important;
+  max-width: calc(100vw - 24px);
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  overflow: hidden;
+}
+.n-drawer.upload-queue-drawer.n-drawer--bottom-placement {
+  border-radius: 26px 26px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, .8);
+  overflow: hidden;
+}
+.dark .n-drawer.upload-queue-drawer {
+  --n-color: rgba(20, 29, 24, .84) !important;
+  --n-header-border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+  border-color: rgba(255, 255, 255, .07);
+  box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+  background-image: radial-gradient(28rem 18rem at 100% 0%, rgba(65, 211, 131, .12), rgba(65, 211, 131, 0) 70%);
+}
+.n-drawer.upload-queue-drawer .n-drawer-header { padding: 18px 20px 16px !important; }
+.n-drawer.upload-queue-drawer .n-drawer-body-content-wrapper { padding: 16px 16px 12px !important; }
+.n-drawer.upload-queue-drawer .n-base-close { border-radius: 10px; }
+.n-drawer-container:has(> .upload-queue-drawer) .n-drawer-mask {
+  background-color: rgba(10, 30, 20, .1);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.upload-queue-drawer { z-index: 100000 !important; }
 </style>
